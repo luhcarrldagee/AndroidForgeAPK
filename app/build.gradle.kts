@@ -10,7 +10,7 @@ kotlin {
 android {
  namespace = "com.flasherx.studio"
  compileSdk = 37
- defaultConfig { applicationId = "com.flasherx.studio"; minSdk = 26; targetSdk = 35; versionCode = 1; versionName = "1.0.0" }
+ defaultConfig { applicationId = "com.flasherx.studio"; minSdk = 26; targetSdk = 35; versionCode = 1; versionName = "1.0.0-beta01" }
  buildFeatures { compose = true }
  packaging {
   resources {
