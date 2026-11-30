@@ -86,12 +86,11 @@ private fun FlasherXApp(context: Context) {
        permissionRequestedFor = null
        if (!busy && status != "Connected • USB FASTBOOT") {
         try {
-         val product = withContext(Dispatchers.IO) { FastbootUsb.query(usbManager, device, "getvar:product") }
-         val version = withContext(Dispatchers.IO) { FastbootUsb.query(usbManager, device, "getvar:version") }
-         deviceName = product.removePrefix("OKAY ").ifBlank { "Fastboot device" }
+         val result = withContext(Dispatchers.IO) { FastbootUsb.handshake(usbManager, device) }
+         deviceName = result.product
          status = "Connected • USB FASTBOOT"
-         append("Auto-connected Fastboot: $product")
-         append("Bootloader version: $version")
+         append("Auto-connected Fastboot device: " + result.product)
+         append("Bootloader version: " + result.version)
          lastFailureFor = null
         } catch (e: Exception) {
          status = "Fastboot device detected; handshake failed"
@@ -169,12 +168,11 @@ private fun FlasherXApp(context: Context) {
          append("Fastboot USB permission requested. Approve it, then tap CONNECT FASTBOOT again.")
          status = "Waiting for Fastboot USB permission"
         } else {
-         val product = withContext(Dispatchers.IO) { FastbootUsb.query(usbManager, device, "getvar:product") }
-         val version = withContext(Dispatchers.IO) { FastbootUsb.query(usbManager, device, "getvar:version") }
-         deviceName = product.removePrefix("OKAY ").ifBlank { "Fastboot device" }
+         val result = withContext(Dispatchers.IO) { FastbootUsb.handshake(usbManager, device) }
+         deviceName = result.product
          status = "Connected • USB FASTBOOT"
-         append("Fastboot connected: $product")
-         append("Bootloader version: $version")
+         append("Fastboot connected: " + result.product)
+         append("Bootloader version: " + result.version)
         }
        } catch(e: Exception) { status = "Fastboot connection failed"; append("Fastboot: " + e.message) }; busy = false } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "DETECTING FASTBOOT..." else "DETECT / CONNECT FASTBOOT USB") }
        Text("Fastboot connection is verified by a bootloader getvar response. This build supports detection and read-only getvar queries; image flashing is not enabled yet.", color = Color(0xFFFFC46B), fontSize = 11.sp)
