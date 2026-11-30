@@ -54,6 +54,13 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-37.0"
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
           test -d "$ANDROID_HOME/platforms/android-37"
+      - name: Generate launcher icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p app/src/main/res/drawable-nodpi
+          rsvg-convert -w 512 -h 512 app/src/main/assets/flasher_x_icon.svg -o app/src/main/res/drawable-nodpi/ic_launcher.png
+          test -s app/src/main/res/drawable-nodpi/ic_launcher.png
       - name: Validate project
         run: |
           test -f settings.gradle.kts
