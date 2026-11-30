@@ -16,6 +16,7 @@ object FastbootUsb {
     private const val COMMAND_SIZE = 64
 
     data class InterfaceInfo(val usbInterface: UsbInterface, val input: UsbEndpoint, val output: UsbEndpoint, val descriptorMatch: Boolean)
+    data class Handshake(val product: String, val version: String)
 
     fun attachedDevices(manager: UsbManager): List<UsbDevice> =
         manager.deviceList.values.filter { findInterfaces(it).isNotEmpty() }
@@ -25,6 +26,14 @@ object FastbootUsb {
 
     fun requestPermission(manager: UsbManager, device: UsbDevice, pendingIntent: android.app.PendingIntent) {
         manager.requestPermission(device, pendingIntent)
+    }
+
+    /** Product is the required protocol probe; version is optional across bootloader vendors. */
+    fun handshake(manager: UsbManager, device: UsbDevice): Handshake {
+        val product = query(manager, device, "getvar:product")
+        val version = runCatching { query(manager, device, "getvar:version") }
+            .getOrElse { "Unavailable: " + (it.message ?: "not supported") }
+        return Handshake(product.removePrefix("OKAY ").ifBlank { "Fastboot device" }, version.removePrefix("OKAY "))
     }
 
     fun query(manager: UsbManager, device: UsbDevice, command: String): String {
@@ -101,9 +110,10 @@ object FastbootUsb {
             if (input == null || output == null) continue
             val standardMatch = intf.interfaceClass == FASTBOOT_CLASS &&
                 intf.interfaceSubclass == FASTBOOT_SUBCLASS && intf.interfaceProtocol == FASTBOOT_PROTOCOL
+            // OEM bootloaders sometimes expose vendor bulk endpoints with
+            // incomplete subclass/protocol descriptors. Probe candidates to verify Fastboot.
             val vendorBulkFallback = intf.interfaceClass == FASTBOOT_CLASS ||
-                (intf.interfaceClass == UsbConstants.USB_CLASS_VENDOR_SPEC &&
-                    device.deviceClass == UsbConstants.USB_CLASS_VENDOR_SPEC)
+                intf.interfaceClass == UsbConstants.USB_CLASS_VENDOR_SPEC
             if (standardMatch || vendorBulkFallback) found.add(InterfaceInfo(intf, input, output, standardMatch))
         }
         return found
