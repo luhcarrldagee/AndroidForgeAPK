@@ -132,7 +132,7 @@ private fun FlasherXApp(context: Context) {
        Button(onClick = { scope.launch { busy = true; try {
         val dev = withContext(Dispatchers.IO) { KadbUsb.devices(usbManager).firstOrNull() } ?: throw IllegalStateException("No USB ADB device detected.")
         if (!usbManager.hasPermission(dev)) { val pi = PendingIntent.getBroadcast(context, 44, Intent("com.flasherx.studio.USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE); usbManager.requestPermission(dev, pi); throw IllegalStateException("Approve USB permission, then scan again.") }
-        val raw = withContext(Dispatchers.IO) { KadbUsb.create(context, dev).use { it.shell("for p in /dev/block/by-name/*; do [ -e \"$p\" ] && echo \"$(basename \"$p\")|$(readlink -f \"$p\")\"; done").output } }
+        val raw = withContext(Dispatchers.IO) { KadbUsb.create(context, dev).use { it.shell("for p in /dev/block/by-name/*; do [ -e \"\$p\" ] && echo \"$(basename \"\$p\")|$(readlink -f \"\$p\")\"; done").output } }
         partitions = raw.lines().mapNotNull { line -> val parts = line.trim().split("|", limit = 2); if (parts.size == 2 && parts[0].matches(Regex("[A-Za-z0-9_.-]+")) && parts[1].startsWith("/dev/block/")) parts[0] to parts[1] else null }.distinctBy { it.first }.sortedBy { it.first }
         append("Partition scan found " + partitions.size + " entries.")
         status = "Partition scan complete"
