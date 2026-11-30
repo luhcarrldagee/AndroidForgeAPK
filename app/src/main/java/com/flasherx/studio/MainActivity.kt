@@ -53,7 +53,7 @@ private fun FlasherXApp(context: Context) {
  var tab by remember { mutableStateOf("Overview") }
  var status by remember { mutableStateOf("No device connected") }
  var deviceName by remember { mutableStateOf("Waiting for device") }
- var log by remember { mutableStateOf("Flasher X Studio ready.\\n") }
+ var log by remember { mutableStateOf("Flasher X Studio ready.\n") }
  var busy by remember { mutableStateOf(false) }
  var terminalCommand by remember { mutableStateOf("") }
  var partitions by remember { mutableStateOf(listOf<Pair<String,String>>()) }
@@ -66,9 +66,9 @@ private fun FlasherXApp(context: Context) {
  var fileName by remember { mutableStateOf("No file selected") }
  var confirmAction by remember { mutableStateOf<String?>(null) }
  val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-  fileUri = uri; fileName = uri?.lastPathSegment ?: "No file selected"; if (uri != null) log += "Selected: $fileName\\n"
+  fileUri = uri; fileName = uri?.lastPathSegment ?: "No file selected"; if (uri != null) log += "Selected: $fileName\n"
  }
- fun append(message: String) { log += "$message\\n" }
+ fun append(message: String) { log += "$message\n" }
  MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, secondary = Violet, background = Ink, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
   Scaffold(containerColor = Ink, topBar = { TopAppBar(title = { Column { Text("FLASHER X STUDIO", fontWeight = FontWeight.Black, letterSpacing = 1.5.sp); Text("ANDROID DEVICE COMMAND CENTER", color = Cyan, fontSize = 9.sp, letterSpacing = 1.7.sp) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) }) { padding ->
    LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
