@@ -6,6 +6,7 @@ import android.content.Intent
 import android.hardware.usb.UsbManager
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -92,7 +93,8 @@ private fun FlasherXApp(context: Context) {
       item { Section("DEVICE CONNECTION", "Connect to a target Android device") }
       item { CardBox {
        Text("USB ADB • OTG", fontWeight = FontWeight.Bold)
-       Text("Use a data-capable OTG cable. Enable USB debugging on the target and approve its RSA authorization prompt.", color = Muted, fontSize = 12.sp)
+       Text("Step 1: On the target phone open Developer Options and enable USB debugging. Step 2: connect both devices with a data-capable OTG cable. Step 3: approve this app's USB permission and the target's RSA authorization prompt.", color = Muted, fontSize = 12.sp)
+       OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }.onFailure { append("Could not open Developer Options: " + it.message) } }, modifier = Modifier.fillMaxWidth()) { Text("OPEN DEVELOPER OPTIONS") }
        Button(onClick = { scope.launch { busy = true; try {
         val devices = withContext(Dispatchers.IO) { KadbUsb.devices(usbManager) }
         val device = devices.firstOrNull()
@@ -100,6 +102,28 @@ private fun FlasherXApp(context: Context) {
         else if (!usbManager.hasPermission(device)) { val pi = PendingIntent.getBroadcast(context, 41, Intent("com.flasherx.studio.USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE); usbManager.requestPermission(device, pi); status = "USB permission requested"; append("Approve the Android USB permission dialog, then tap Scan / Connect USB again.") }
         else { val model = withContext(Dispatchers.IO) { KadbUsb.create(context, device).use { it.shell("getprop ro.product.model").output.trim() } }; deviceName = model.ifBlank { "Android device" }; status = "Connected • USB ADB"; append("USB ADB connected: $deviceName") }
        } catch(e: Exception) { status = "USB connection error"; append("USB: ${e.message}") }; busy = false } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "SCANNING…" else "SCAN / CONNECT USB") }
+      } }
+      item { CardBox {
+       Text("FASTBOOT USB • BOOTLOADER MODE", fontWeight = FontWeight.Bold)
+       Text("Fastboot is separate from USB debugging. On the target, use Developer Options / ADB to run 'adb reboot bootloader', or use the hardware key combination. The target must show its bootloader screen before connecting.", color = Muted, fontSize = 12.sp)
+       Button(onClick = { scope.launch { busy = true; try {
+        val device = withContext(Dispatchers.IO) { FastbootUsb.attachedDevices(usbManager).firstOrNull() }
+            ?: throw IllegalStateException("No Fastboot USB interface detected. Reboot the target into bootloader / Fastboot mode and reconnect OTG.")
+        if (!usbManager.hasPermission(device)) {
+         val pi = PendingIntent.getBroadcast(context, 45, Intent("com.flasherx.studio.FASTBOOT_USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+         FastbootUsb.requestPermission(usbManager, device, pi)
+         append("Fastboot USB permission requested. Approve it, then tap CONNECT FASTBOOT again.")
+         status = "Waiting for Fastboot USB permission"
+        } else {
+         val product = withContext(Dispatchers.IO) { FastbootUsb.query(usbManager, device, "getvar:product") }
+         val version = withContext(Dispatchers.IO) { FastbootUsb.query(usbManager, device, "getvar:version") }
+         deviceName = product.removePrefix("OKAY ").ifBlank { "Fastboot device" }
+         status = "Connected • USB FASTBOOT"
+         append("Fastboot connected: $product")
+         append("Bootloader version: $version")
+        }
+       } catch(e: Exception) { status = "Fastboot connection failed"; append("Fastboot: " + e.message) }; busy = false } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "DETECTING FASTBOOT..." else "DETECT / CONNECT FASTBOOT USB") }
+       Text("Fastboot connection is verified by a bootloader getvar response. This build supports detection and read-only getvar queries; image flashing is not enabled yet.", color = Color(0xFFFFC46B), fontSize = 11.sp)
       } }
       item { CardBox {
        Text("WIRELESS ADB", fontWeight = FontWeight.Bold)
