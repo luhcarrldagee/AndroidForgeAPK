@@ -66,6 +66,7 @@ private fun FlasherXApp(context: Context) {
  var fileUri by remember { mutableStateOf<Uri?>(null) }
  var fileName by remember { mutableStateOf("No file selected") }
  var confirmAction by remember { mutableStateOf<String?>(null) }
+ fun append(message: String) { log += "$message\n" }
 
  // Automatically watch for a phone entering USB Fastboot while the Connect tab is open.
  LaunchedEffect(tab) {
@@ -122,7 +123,6 @@ private fun FlasherXApp(context: Context) {
  val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
   fileUri = uri; fileName = uri?.lastPathSegment ?: "No file selected"; if (uri != null) log += "Selected: $fileName\n"
  }
- fun append(message: String) { log += "$message\n" }
  MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, secondary = Violet, background = Ink, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
   Scaffold(containerColor = Ink, topBar = { TopAppBar(title = { Column { Text("FLASHER X STUDIO", fontWeight = FontWeight.Black, letterSpacing = 1.5.sp); Text("BETA VERSION • ANDROID DEVICE COMMAND CENTER", color = Cyan, fontSize = 9.sp, letterSpacing = 1.4.sp) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) }) { padding ->
    LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
