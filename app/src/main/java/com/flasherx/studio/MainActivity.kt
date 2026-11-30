@@ -33,6 +33,7 @@ import com.flyfishxu.kadb.Kadb
 import com.flyfishxu.kadb.usb.KadbUsb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private val Ink = Color(0xFF080D18)
@@ -65,6 +66,59 @@ private fun FlasherXApp(context: Context) {
  var fileUri by remember { mutableStateOf<Uri?>(null) }
  var fileName by remember { mutableStateOf("No file selected") }
  var confirmAction by remember { mutableStateOf<String?>(null) }
+
+ // Automatically watch for a phone entering USB Fastboot while the Connect tab is open.
+ LaunchedEffect(tab) {
+  if (tab == "Connect") {
+   var permissionRequestedFor: String? = null
+   var lastFailureFor: String? = null
+   while (true) {
+    try {
+     val device = withContext(Dispatchers.IO) { FastbootUsb.attachedDevices(usbManager).firstOrNull() }
+     if (device == null) {
+      permissionRequestedFor = null
+      lastFailureFor = null
+      if (!busy && status.startsWith("Connected • USB FASTBOOT")) status = "Waiting for Fastboot device"
+     } else {
+      val key = "${device.deviceName}:${device.vendorId}:${device.productId}"
+      if (usbManager.hasPermission(device)) {
+       permissionRequestedFor = null
+       if (!busy && status != "Connected • USB FASTBOOT") {
+        try {
+         val product = withContext(Dispatchers.IO) { FastbootUsb.query(usbManager, device, "getvar:product") }
+         val version = withContext(Dispatchers.IO) { FastbootUsb.query(usbManager, device, "getvar:version") }
+         deviceName = product.removePrefix("OKAY ").ifBlank { "Fastboot device" }
+         status = "Connected • USB FASTBOOT"
+         append("Auto-connected Fastboot: $product")
+         append("Bootloader version: $version")
+         lastFailureFor = null
+        } catch (e: Exception) {
+         status = "Fastboot device detected; handshake failed"
+         if (lastFailureFor != key) {
+          append("Fastboot auto-connect: " + e.message)
+          lastFailureFor = key
+         }
+        }
+       }
+      } else if (permissionRequestedFor != key) {
+       val pi = PendingIntent.getBroadcast(
+        context, 45,
+        Intent(context, UsbPermissionReceiver::class.java).setAction("com.flasherx.studio.FASTBOOT_USB_PERMISSION"),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+       )
+       FastbootUsb.requestPermission(usbManager, device, pi)
+       permissionRequestedFor = key
+       status = "Fastboot detected • waiting for USB permission"
+       append("Fastboot device detected. Approve the Android USB permission dialog; connection will continue automatically.")
+      }
+     }
+    } catch (e: Exception) {
+     if (!busy) status = "Fastboot auto-detect: " + (e.message ?: "USB scan error")
+    }
+    delay(1200)
+   }
+  }
+ }
  val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
   fileUri = uri; fileName = uri?.lastPathSegment ?: "No file selected"; if (uri != null) log += "Selected: $fileName\n"
  }
