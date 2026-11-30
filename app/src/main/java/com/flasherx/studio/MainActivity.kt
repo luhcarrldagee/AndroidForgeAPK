@@ -55,6 +55,8 @@ private fun FlasherXApp(context: Context) {
  var log by remember { mutableStateOf("Flasher X Studio ready.\\n") }
  var busy by remember { mutableStateOf(false) }
  var terminalCommand by remember { mutableStateOf("") }
+ var partitions by remember { mutableStateOf(listOf<Pair<String,String>>()) }
+ var selectedPartition by remember { mutableStateOf<Pair<String,String>?>(null) }
  var host by remember { mutableStateOf("") }
  var port by remember { mutableStateOf("5555") }
  var pairPort by remember { mutableStateOf("") }
@@ -75,7 +77,7 @@ private fun FlasherXApp(context: Context) {
       Icon(Icons.Default.Bolt, null, tint = Cyan, modifier = Modifier.size(42.dp))
      }
     }
-    item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Overview","Connect","Flash","Sideload","Tools","Terminal").forEach { FilterChip(selected = tab == it, onClick = { tab = it }, label = { Text(it, fontSize = 10.sp) }) } } }
+    item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Overview","Connect","Flash","Sideload","Tools","Terminal","Partitions").forEach { FilterChip(selected = tab == it, onClick = { tab = it }, label = { Text(it, fontSize = 10.sp) }) } } }
     when(tab) {
      "Overview" -> {
       item { Section("COMMAND CENTER", "Quick access to device operations") }
@@ -121,6 +123,42 @@ private fun FlasherXApp(context: Context) {
        Text("Fastboot uses a separate bootloader USB protocol and is not yet implemented. This console currently runs USB ADB shell commands only.", color = Color(0xFFFFC46B), fontSize = 11.sp)
       } }
       item { LogPanel(log) }
+     }
+     "Partitions" -> {
+      item { Section("PARTITION EXPLORER", "View device partitions and create root-level image backups") }
+      item { CardBox {
+       Text("Partition list", fontWeight = FontWeight.Bold)
+       Text("Connect the target with USB ADB. Reading partition names is available on stock devices; creating raw image backups normally requires root access (su).", color = Muted, fontSize = 12.sp)
+       Button(onClick = { scope.launch { busy = true; try {
+        val dev = withContext(Dispatchers.IO) { KadbUsb.devices(usbManager).firstOrNull() } ?: throw IllegalStateException("No USB ADB device detected.")
+        if (!usbManager.hasPermission(dev)) { val pi = PendingIntent.getBroadcast(context, 44, Intent("com.flasherx.studio.USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE); usbManager.requestPermission(dev, pi); throw IllegalStateException("Approve USB permission, then scan again.") }
+        val raw = withContext(Dispatchers.IO) { KadbUsb.create(context, dev).use { it.shell("for p in /dev/block/by-name/*; do [ -e \"$p\" ] && echo \"$(basename \"$p\")|$(readlink -f \"$p\")\"; done").output } }
+        partitions = raw.lines().mapNotNull { line -> val parts = line.trim().split("|", limit = 2); if (parts.size == 2 && parts[0].matches(Regex("[A-Za-z0-9_.-]+")) && parts[1].startsWith("/dev/block/")) parts[0] to parts[1] else null }.distinctBy { it.first }.sortedBy { it.first }
+        append("Partition scan found " + partitions.size + " entries.")
+        status = "Partition scan complete"
+       } catch (e: Exception) { append("Partition scan failed: " + e.message); status = "Partition scan failed" }; busy = false } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "SCANNING..." else "VIEW PARTITIONS") }
+       if (partitions.isEmpty()) Text("No partitions loaded. Tap View Partitions.", color = Muted, fontSize = 12.sp)
+       partitions.forEach { part ->
+        Row(Modifier.fillMaxWidth().background(Color(0xFF0A1423), RoundedCornerShape(10.dp)).clickable { selectedPartition = part }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+         Column(Modifier.weight(1f)) { Text(part.first, fontWeight = FontWeight.Bold); Text(part.second, color = Muted, fontSize = 10.sp) }
+         RadioButton(selected = selectedPartition == part, onClick = { selectedPartition = part })
+        }
+       }
+       if (selectedPartition != null) {
+        Text("Selected: " + selectedPartition!!.first, color = Cyan, fontWeight = FontWeight.Bold)
+        Button(onClick = { val part = selectedPartition!!; scope.launch { busy = true; try {
+         val dev = withContext(Dispatchers.IO) { KadbUsb.devices(usbManager).firstOrNull() } ?: throw IllegalStateException("USB ADB device disconnected.")
+         val safeName = part.first.replace(Regex("[^A-Za-z0-9_.-]"), "_")
+         val path = "/sdcard/FlasherXBackups/" + safeName + ".img"
+         val command = "su -c \"mkdir -p /sdcard/FlasherXBackups && dd if='" + part.second + "' of='" + path + "' bs=4M\""
+         val result = withContext(Dispatchers.IO) { KadbUsb.create(context, dev).use { it.shell(command).output.trim() } }
+         append("Backup requested for " + part.first + " → " + path)
+         append(result.ifBlank { "No dd output. Verify root permission and check the backup file on the target device." })
+         status = "Backup command finished; verify file size"
+        } catch (e: Exception) { append("Partition backup failed: " + e.message); status = "Backup failed" }; busy = false } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "BACKING UP..." else "SAVE PARTITION IMAGE TO DEVICE") }
+        Text("Backup destination on the connected Android device: /sdcard/FlasherXBackups/" + selectedPartition!!.first + ".img. Root approval is required. Verify the resulting file exists and has a non-zero size before relying on it.", color = Color(0xFFFFC46B), fontSize = 11.sp)
+       }
+      } }
      }
      "Flash" -> {
       item { Section("FLASHING STUDIO", "Fastboot workflows • device-matched images only") }
