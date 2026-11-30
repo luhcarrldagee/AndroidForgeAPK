@@ -54,6 +54,7 @@ private fun FlasherXApp(context: Context) {
  var deviceName by remember { mutableStateOf("Waiting for device") }
  var log by remember { mutableStateOf("Flasher X Studio ready.\\n") }
  var busy by remember { mutableStateOf(false) }
+ var terminalCommand by remember { mutableStateOf("") }
  var host by remember { mutableStateOf("") }
  var port by remember { mutableStateOf("5555") }
  var pairPort by remember { mutableStateOf("") }
@@ -74,7 +75,7 @@ private fun FlasherXApp(context: Context) {
       Icon(Icons.Default.Bolt, null, tint = Cyan, modifier = Modifier.size(42.dp))
      }
     }
-    item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Overview","Connect","Flash","Sideload","Tools").forEach { FilterChip(selected = tab == it, onClick = { tab = it }, label = { Text(it, fontSize = 10.sp) }) } } }
+    item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Overview","Connect","Flash","Sideload","Tools","Terminal").forEach { FilterChip(selected = tab == it, onClick = { tab = it }, label = { Text(it, fontSize = 10.sp) }) } } }
     when(tab) {
      "Overview" -> {
       item { Section("COMMAND CENTER", "Quick access to device operations") }
@@ -109,6 +110,17 @@ private fun FlasherXApp(context: Context) {
        OutlinedTextField(pairCode, { pairCode = it }, label = { Text("6-digit pairing code") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
        Button(onClick = { scope.launch { busy = true; try { withContext(Dispatchers.IO) { Kadb.pair(host.trim(), pairPort.toInt(), pairCode.trim()) }; append("Pairing complete. Use the Wireless debugging connection port above to connect.") ; status = "Paired • ready to connect" } catch(e: Exception) { append("Pairing failed: ${e.message}") }; busy = false } }, enabled = !busy && host.isNotBlank() && pairPort.isNotBlank() && pairCode.length == 6, modifier = Modifier.fillMaxWidth()) { Text("PAIR DEVICE") }
       } }
+     }
+     "Terminal" -> {
+      item { Section("ADB COMMAND TERMINAL", "Manual USB shell command console") }
+      item { CardBox {
+       OutlinedTextField(value = terminalCommand, onValueChange = { terminalCommand = it }, label = { Text("ADB shell command") }, placeholder = { Text("getprop ro.product.model") }, modifier = Modifier.fillMaxWidth())
+       Button(onClick = { val cmd = terminalCommand.trim(); if (cmd.isNotBlank()) scope.launch { busy = true; try { val dev = withContext(Dispatchers.IO) { KadbUsb.devices(usbManager).firstOrNull() }; if (dev == null) throw IllegalStateException("No ADB USB device found. Enable USB debugging and use a data cable."); if (!usbManager.hasPermission(dev)) { val pi = PendingIntent.getBroadcast(context, 43, Intent("com.flasherx.studio.USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE); usbManager.requestPermission(dev, pi); append("USB permission requested. Approve it and retry.") } else { val out = withContext(Dispatchers.IO) { KadbUsb.create(context, dev).use { it.shell(cmd.removePrefix("adb shell ").trim()).output.trim() } }; append("adb shell " + cmd); append(out.ifBlank { "(No output)" }); status = "USB ADB command completed" } } catch (e: Exception) { append("Command failed: " + e.message); status = "ADB command failed" }; busy = false } }, enabled = !busy && terminalCommand.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(if (busy) "RUNNING..." else "EXECUTE COMMAND") }
+       Text("COMMAND MENU", color = Cyan, fontWeight = FontWeight.Bold)
+       listOf("Model" to "getprop ro.product.model", "Android version" to "getprop ro.build.version.release", "Serial" to "getprop ro.serialno", "Storage" to "ls -la /sdcard", "Reboot" to "reboot", "Recovery" to "reboot recovery", "Bootloader" to "reboot bootloader").forEach { (label, cmd) -> OutlinedButton(onClick = { terminalCommand = cmd }, modifier = Modifier.fillMaxWidth()) { Text(label + " • " + cmd) } }
+       Text("Fastboot uses a separate bootloader USB protocol and is not yet implemented. This console currently runs USB ADB shell commands only.", color = Color(0xFFFFC46B), fontSize = 11.sp)
+      } }
+      item { LogPanel(log) }
      }
      "Flash" -> {
       item { Section("FLASHING STUDIO", "Fastboot workflows • device-matched images only") }
