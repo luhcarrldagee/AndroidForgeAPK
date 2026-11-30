@@ -55,12 +55,12 @@ object FastbootUsb {
             check(connection.claimInterface(info.usbInterface, true)) {
                 "Could not claim USB interface ${info.usbInterface.id}."
             }
-            // Fastboot command packets are fixed 64-byte, zero-padded buffers.
-            val packet = ByteArray(COMMAND_SIZE)
+            // Send only the actual ASCII command bytes; 64 bytes is the maximum command size.
             val commandBytes = command.toByteArray(StandardCharsets.US_ASCII)
-            System.arraycopy(commandBytes, 0, packet, 0, commandBytes.size)
-            val sent = connection.bulkTransfer(info.output, packet, packet.size, 5000)
-            check(sent == COMMAND_SIZE) { "Fastboot USB write failed on interface ${info.usbInterface.id} (sent $sent/64 bytes)." }
+            val sent = connection.bulkTransfer(info.output, commandBytes, commandBytes.size, 5000)
+            check(sent == commandBytes.size) {
+                "Fastboot USB write failed on interface ${info.usbInterface.id} (sent $sent/${commandBytes.size} bytes)."
+            }
 
             val buffer = ByteArray(4096)
             repeat(16) {
