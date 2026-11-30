@@ -2,6 +2,7 @@
  <uses-feature android:name="android.hardware.usb.host" android:required="false" />
  <uses-permission android:name="android.permission.INTERNET" />
  <application android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher" android:allowBackup="true" android:label="Flasher X Studio" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:supportsRtl="true">
+  <receiver android:name=".UsbPermissionReceiver" android:exported="false" />
   <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
  </application>
 </manifest>
