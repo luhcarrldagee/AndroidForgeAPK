@@ -70,7 +70,7 @@ private fun FlasherXApp(context: Context) {
  }
  fun append(message: String) { log += "$message\n" }
  MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, secondary = Violet, background = Ink, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
-  Scaffold(containerColor = Ink, topBar = { TopAppBar(title = { Column { Text("FLASHER X STUDIO", fontWeight = FontWeight.Black, letterSpacing = 1.5.sp); Text("ANDROID DEVICE COMMAND CENTER", color = Cyan, fontSize = 9.sp, letterSpacing = 1.7.sp) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) }) { padding ->
+  Scaffold(containerColor = Ink, topBar = { TopAppBar(title = { Column { Text("FLASHER X STUDIO", fontWeight = FontWeight.Black, letterSpacing = 1.5.sp); Text("BETA VERSION • ANDROID DEVICE COMMAND CENTER", color = Cyan, fontSize = 9.sp, letterSpacing = 1.4.sp) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) }) { padding ->
    LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
     item {
      Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF132D43), Color(0xFF251C45))), RoundedCornerShape(20.dp)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
