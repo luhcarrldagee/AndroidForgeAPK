@@ -1,6 +1,8 @@
 package com.flasherx.studio
 
 import android.content.Context
+import android.app.PendingIntent
+import android.content.Intent
 import android.hardware.usb.UsbManager
 import android.net.Uri
 import android.os.Bundle
@@ -92,8 +94,8 @@ private fun FlasherXApp(context: Context) {
         val devices = withContext(Dispatchers.IO) { KadbUsb.devices(usbManager) }
         val device = devices.firstOrNull()
         if (device == null) { status = "No ADB USB interface found"; append("No ADB interface. Check OTG, cable and USB debugging.") }
-        else if (!usbManager.hasPermission(device.device)) { status = "USB permission required"; append("USB device detected. Android USB permission must be granted before connecting.") }
-        else { val model = withContext(Dispatchers.IO) { KadbUsb.create(context, device.device).use { it.shell("getprop ro.product.model").output.trim() } }; deviceName = model.ifBlank { "Android device" }; status = "Connected • USB ADB"; append("USB ADB connected: $deviceName") }
+        else if (!usbManager.hasPermission(device)) { val pi = PendingIntent.getBroadcast(context, 41, Intent("com.flasherx.studio.USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE); usbManager.requestPermission(device, pi); status = "USB permission requested"; append("Approve the Android USB permission dialog, then tap Scan / Connect USB again.") }
+        else { val model = withContext(Dispatchers.IO) { KadbUsb.create(context, device).use { it.shell("getprop ro.product.model").output.trim() } }; deviceName = model.ifBlank { "Android device" }; status = "Connected • USB ADB"; append("USB ADB connected: $deviceName") }
        } catch(e: Exception) { status = "USB connection error"; append("USB: ${e.message}") }; busy = false } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "SCANNING…" else "SCAN / CONNECT USB") }
       } }
       item { CardBox {
