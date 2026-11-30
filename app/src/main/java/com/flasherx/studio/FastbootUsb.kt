@@ -8,78 +8,104 @@ import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
 import java.nio.charset.StandardCharsets
 
-/**
- * Minimal USB Fastboot host transport for read-only bootloader queries.
- * Flash/download operations are intentionally not exposed by this transport yet.
- */
+/** USB Fastboot host transport with descriptor fallback and read-only queries. */
 object FastbootUsb {
     private const val FASTBOOT_CLASS = 0xff
     private const val FASTBOOT_SUBCLASS = 0x42
     private const val FASTBOOT_PROTOCOL = 0x03
+    private const val COMMAND_SIZE = 64
 
-    data class InterfaceInfo(val usbInterface: UsbInterface, val input: UsbEndpoint, val output: UsbEndpoint)
+    data class InterfaceInfo(val usbInterface: UsbInterface, val input: UsbEndpoint, val output: UsbEndpoint, val descriptorMatch: Boolean)
 
     fun attachedDevices(manager: UsbManager): List<UsbDevice> =
-        manager.deviceList.values.filter { findInterface(it) != null }
+        manager.deviceList.values.filter { findInterfaces(it).isNotEmpty() }
+
+    fun describe(device: UsbDevice): String =
+        "USB ${device.vendorId.toString(16)}:${device.productId.toString(16)} class=${device.deviceClass} subclass=${device.deviceSubclass} protocol=${device.deviceProtocol} interfaces=${device.interfaceCount}"
 
     fun requestPermission(manager: UsbManager, device: UsbDevice, pendingIntent: android.app.PendingIntent) {
         manager.requestPermission(device, pendingIntent)
     }
 
     fun query(manager: UsbManager, device: UsbDevice, command: String): String {
-        require(command.isNotBlank() && command.length <= 60 && command.all { it.code in 0x20..0x7e }) {
-            "Fastboot query must be printable ASCII and at most 60 characters."
+        require(command.isNotBlank() && command.length < COMMAND_SIZE && command.all { it.code in 0x20..0x7e }) {
+            "Fastboot command must be printable ASCII and shorter than 64 bytes."
         }
-        val info = findInterface(device) ?: error("USB device does not expose a Fastboot interface.")
-        val connection: UsbDeviceConnection = manager.openDevice(device)
-            ?: error("Could not open Fastboot USB device. Grant USB permission and retry.")
-        try {
-            check(connection.claimInterface(info.usbInterface, true)) { "Could not claim Fastboot USB interface." }
-            val bytes = command.toByteArray(StandardCharsets.US_ASCII)
-            val sent = connection.bulkTransfer(info.output, bytes, bytes.size, 3000)
-            check(sent == bytes.size) { "Fastboot command transfer failed (USB write: $sent)." }
+        val candidates = findInterfaces(device)
+        if (candidates.isEmpty()) error("No bulk USB interface suitable for Fastboot. " + describe(device))
+        var lastError: Exception? = null
+        for (info in candidates.sortedByDescending { it.descriptorMatch }) {
+            try {
+                return queryOnInterface(manager, device, info, command)
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw IllegalStateException(
+            "USB device was found (${describe(device)}), but no interface returned a valid Fastboot response. " +
+                (lastError?.message ?: "Check cable, OTG host, and bootloader USB support."),
+            lastError
+        )
+    }
 
-            val buffer = ByteArray(64)
-            repeat(12) {
+    private fun queryOnInterface(manager: UsbManager, device: UsbDevice, info: InterfaceInfo, command: String): String {
+        val connection: UsbDeviceConnection = manager.openDevice(device)
+            ?: error("Android could not open the USB device. Approve USB permission and retry.")
+        try {
+            check(connection.claimInterface(info.usbInterface, true)) {
+                "Could not claim USB interface ${info.usbInterface.id}."
+            }
+            // Fastboot command packets are fixed 64-byte, zero-padded buffers.
+            val packet = ByteArray(COMMAND_SIZE)
+            val commandBytes = command.toByteArray(StandardCharsets.US_ASCII)
+            System.arraycopy(commandBytes, 0, packet, 0, commandBytes.size)
+            val sent = connection.bulkTransfer(info.output, packet, packet.size, 5000)
+            check(sent == COMMAND_SIZE) { "Fastboot USB write failed on interface ${info.usbInterface.id} (sent $sent/64 bytes)." }
+
+            val buffer = ByteArray(4096)
+            repeat(16) {
                 val count = connection.bulkTransfer(info.input, buffer, buffer.size, 5000)
-                check(count >= 4) { "Fastboot response timed out or was incomplete." }
+                check(count >= 4) {
+                    "Fastboot response timed out on interface ${info.usbInterface.id}. Check that device is in Fastboot mode."
+                }
                 val response = String(buffer, 0, count, StandardCharsets.US_ASCII)
                 val code = response.substring(0, 4)
-                val payload = response.substring(4).trimEnd('\u0000')
+                val payload = response.substring(4).trimEnd('\u0000', '\r', '\n')
                 when (code) {
-                    "INFO", "TEXT" -> return@repeat
+                    "INFO", "TEXT" -> Unit
                     "OKAY" -> return "OKAY $payload".trim()
-                    "FAIL" -> error("Fastboot rejected command: $payload")
-                    "DATA" -> error("Fastboot requested a data transfer; this read-only command path will not send image data.")
-                    else -> error("Unrecognized Fastboot response: $response")
+                    "FAIL" -> error("Fastboot rejected query: $payload")
+                    "DATA" -> error("Bootloader requested image data; this read-only query will not transfer an image.")
+                    else -> error("Invalid Fastboot response '$response' on interface ${info.usbInterface.id}.")
                 }
             }
-            error("Fastboot returned too many informational responses without completing the command.")
+            error("Fastboot sent too many informational responses without a final OKAY.")
         } finally {
             runCatching { connection.releaseInterface(info.usbInterface) }
             connection.close()
         }
     }
 
-    private fun findInterface(device: UsbDevice): InterfaceInfo? {
+    private fun findInterfaces(device: UsbDevice): List<InterfaceInfo> {
+        val found = mutableListOf<InterfaceInfo>()
         for (i in 0 until device.interfaceCount) {
             val intf = device.getInterface(i)
-            val matches = (intf.interfaceClass == FASTBOOT_CLASS &&
-                intf.interfaceSubclass == FASTBOOT_SUBCLASS &&
-                intf.interfaceProtocol == FASTBOOT_PROTOCOL) ||
-                (device.deviceClass == FASTBOOT_CLASS &&
-                 device.deviceSubclass == FASTBOOT_SUBCLASS &&
-                 device.deviceProtocol == FASTBOOT_PROTOCOL)
-            if (!matches) continue
             var input: UsbEndpoint? = null
             var output: UsbEndpoint? = null
             for (e in 0 until intf.endpointCount) {
                 val endpoint = intf.getEndpoint(e)
                 if (endpoint.type != UsbConstants.USB_ENDPOINT_XFER_BULK) continue
-                if (endpoint.direction == UsbConstants.USB_DIR_IN) input = endpoint else output = endpoint
+                if (endpoint.direction == UsbConstants.USB_DIR_IN) input = endpoint
+                else if (endpoint.direction == UsbConstants.USB_DIR_OUT) output = endpoint
             }
-            if (input != null && output != null) return InterfaceInfo(intf, input, output)
+            if (input == null || output == null) continue
+            val standardMatch = intf.interfaceClass == FASTBOOT_CLASS &&
+                intf.interfaceSubclass == FASTBOOT_SUBCLASS && intf.interfaceProtocol == FASTBOOT_PROTOCOL
+            val vendorBulkFallback = intf.interfaceClass == FASTBOOT_CLASS ||
+                (intf.interfaceClass == UsbConstants.USB_CLASS_VENDOR_SPEC &&
+                    device.deviceClass == UsbConstants.USB_CLASS_VENDOR_SPEC)
+            if (standardMatch || vendorBulkFallback) found.add(InterfaceInfo(intf, input, output, standardMatch))
         }
-        return null
+        return found
     }
 }
