@@ -99,7 +99,7 @@ private fun FlasherXApp(context: Context) {
         val devices = withContext(Dispatchers.IO) { KadbUsb.devices(usbManager) }
         val device = devices.firstOrNull()
         if (device == null) { status = "No ADB USB interface found"; append("No ADB interface. Check OTG, cable and USB debugging.") }
-        else if (!usbManager.hasPermission(device)) { val pi = PendingIntent.getBroadcast(context, 41, Intent("com.flasherx.studio.USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE); usbManager.requestPermission(device, pi); status = "USB permission requested"; append("Approve the Android USB permission dialog, then tap Scan / Connect USB again.") }
+        else if (!usbManager.hasPermission(device)) { val pi = PendingIntent.getBroadcast(context, 41, Intent(context, UsbPermissionReceiver::class.java).setAction("com.flasherx.studio.USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE); usbManager.requestPermission(device, pi); status = "USB permission requested"; append("Approve the Android USB permission dialog, then tap Scan / Connect USB again.") }
         else { val model = withContext(Dispatchers.IO) { KadbUsb.create(context, device).use { it.shell("getprop ro.product.model").output.trim() } }; deviceName = model.ifBlank { "Android device" }; status = "Connected • USB ADB"; append("USB ADB connected: $deviceName") }
        } catch(e: Exception) { status = "USB connection error"; append("USB: ${e.message}") }; busy = false } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "SCANNING…" else "SCAN / CONNECT USB") }
       } }
@@ -110,7 +110,7 @@ private fun FlasherXApp(context: Context) {
         val device = withContext(Dispatchers.IO) { FastbootUsb.attachedDevices(usbManager).firstOrNull() }
             ?: throw IllegalStateException("No Fastboot USB interface detected. Reboot the target into bootloader / Fastboot mode and reconnect OTG.")
         if (!usbManager.hasPermission(device)) {
-         val pi = PendingIntent.getBroadcast(context, 45, Intent("com.flasherx.studio.FASTBOOT_USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+         val pi = PendingIntent.getBroadcast(context, 45, Intent(context, UsbPermissionReceiver::class.java).setAction("com.flasherx.studio.FASTBOOT_USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
          FastbootUsb.requestPermission(usbManager, device, pi)
          append("Fastboot USB permission requested. Approve it, then tap CONNECT FASTBOOT again.")
          status = "Waiting for Fastboot USB permission"
