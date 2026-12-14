@@ -46,13 +46,15 @@ internal fun DownloadCenter(context: Context) {
             (search.isBlank() || (it.title + " " + it.description).contains(search, ignoreCase = true))
     }
     Column(
-        Modifier.fillMaxWidth().background(Color(0xFF111B2C), RoundedCornerShape(18.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().background(Color(0xFF171B22), RoundedCornerShape(18.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("DOWNLOADS & FIRMWARE CENTER", color = Color(0xFF31D7FF), fontSize = 12.sp)
-        Text("Find ROMs, recoveries, boot images, factory firmware and servicing tools from vendor or maintainer sources.", color = Color(0xFF9AABC2), fontSize = 12.sp)
+        Text("DOWNLOADS & FIRMWARE CENTER", color = Color(0xFF279BE8), fontSize = 12.sp)
+        Text("Find ROMs, recoveries, boot images, factory firmware and servicing tools from vendor or maintainer sources.", color = Color(0xFFA7B0BC), fontSize = 12.sp)
+        Text("HOW TO USE THIS PAGE", color = Color(0xFF279BE8), fontSize = 11.sp)
+        Text("1. Enter the exact device codename. 2. Pick a file category. 3. Open a source and confirm the maintainer's device instructions. 4. Check the file checksum and firmware requirements before installing.", color = Color(0xFFA7B0BC), fontSize = 11.sp)
         OutlinedTextField(codename, { codename = it }, label = { Text("Device codename (boston, bluejay, etc.)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(search, { search = it }, label = { Text("Filter source list") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(search, { search = it }, label = { Text("Search source names or descriptions") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         Text("CATEGORIES", color = Color(0xFF31D7FF), fontSize = 11.sp)
         categories.chunked(3).forEach { group ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -80,7 +82,7 @@ internal fun DownloadCenter(context: Context) {
         Text(filtered.size.toString() + " SOURCE DIRECTORIES", color = Color(0xFF31D7FF), fontSize = 11.sp)
         filtered.forEach { source ->
             Column(
-                Modifier.fillMaxWidth().background(Color(0xFF0A1423), RoundedCornerShape(12.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().background(Color(0xFF202833), RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -88,7 +90,7 @@ internal fun DownloadCenter(context: Context) {
                     Text(source.category.uppercase(), color = Color(0xFF31D7FF), fontSize = 8.sp)
                 }
                 Text(source.description, color = Color(0xFF9AABC2), fontSize = 11.sp)
-                TextButton(onClick = { openExternal(context, source.url) }) { Text("OPEN SOURCE / DOWNLOADS") }
+                TextButton(onClick = { openExternal(context, source.url) }) { Text("OPEN WEBSITE") }
             }
         }
         Text(
