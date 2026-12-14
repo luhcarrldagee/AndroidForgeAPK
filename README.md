@@ -1,5 +1,7 @@
 # DroidForge Beta
 
+**Developer & Owner:** Luhhcarrl2x
+
 A hybrid Android ROM and recovery command center. This project reuses the existing AndroidForgeAPK repository and its GitHub Actions APK build pipeline.
 
 ## Product direction
