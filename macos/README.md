@@ -31,3 +31,6 @@ The app bundle is created at `dist/DroidForge Beta.app`.
 - High Sierra is an obsolete OS. Some current download websites and TLS endpoints may no longer work in its bundled browser. The app itself targets 10.13, but current upstream websites can impose newer browser/TLS requirements.
 
 This is an unsigned beta build. Gatekeeper may require the user to control-click the app and choose Open. Do not bypass security warnings for files from untrusted sources.
+
+
+High Sierra compatibility note: the desktop UI uses the legacy Menlo font and avoids AppKit tint/font APIs introduced after macOS 10.13.
