@@ -13,7 +13,7 @@ A hybrid Android ROM and recovery command center. This project reuses the existi
 - Compatibility intelligence, comparison, update tracking and developer/community areas.
 - Boot image inspection, backup workflows, build verification and guarded flashing/rescue workflows.
 
-## Current implementation status
+## macOS desktop edition\nA separate native AppKit companion is provided for Intel Macs, with a deployment target of macOS 10.13 High Sierra. It is built independently from the Android APK and includes ADB/Fastboot device listing, Android property retrieval, and ROM/recovery/firmware source shortcuts. See [macos/README.md](macos/README.md) and run the **Build DroidForge Beta for macOS High Sierra** GitHub Actions workflow to produce the Intel app archive. The desktop edition is an early beta; it does not yet provide the full Android app feature set or a tested flashing engine.\n\n## Current implementation status
 The Android app has a branded DroidForge Beta dashboard and module workspaces for the 20 selected capabilities. Existing USB ADB and wireless ADB connection flows are retained. Live ADB property, health and A/B slot scans plus selected-file SHA-256 hashing are implemented. Device scans and the command terminal now use the selected USB or wireless ADB transport, rather than requiring USB when wireless ADB is connected. USB Fastboot discovery and a read-only `getvar` handshake are retained.
 
 Some modules are currently interface/workspace foundations, not completed services:
