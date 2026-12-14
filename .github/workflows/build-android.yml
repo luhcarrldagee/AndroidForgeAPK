@@ -1,4 +1,4 @@
-name: Build Flasher X Studio
+name: Build DroidForge Beta
 
 on:
   workflow_dispatch:
@@ -26,12 +26,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: flasher-x-studio-${{ github.ref }}
+  group: droidforge-beta-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Build Flasher X Studio APK
+    name: Build DroidForge Beta APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -86,7 +86,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Flasher-X-Studio-${{ github.run_number }}
+          name: DroidForge-Beta-${{ github.run_number }}
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -95,13 +95,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="flasher-x-studio-v${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" dist/*.apk --title "Flasher X Studio $TAG" --notes "Automated Flasher X Studio Android build. Review device compatibility before use."
+          TAG="droidforge-beta-v${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" dist/*.apk --title "DroidForge Beta $TAG" --notes "Automated DroidForge Beta Android build. Review device compatibility before use."
       - name: Build summary
         if: always()
         run: |
           {
-            echo "## Flasher X Studio build"
+            echo "## DroidForge Beta build"
             echo "- Trigger: ${{ github.event_name }}"
             echo "- Build type: ${{ inputs.build_type || 'debug' }}"
             echo "- Commit: $GITHUB_SHA"
