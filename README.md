@@ -7,14 +7,15 @@ A hybrid Android ROM and recovery command center. This project reuses the existi
 - Hybrid Command Center dashboard with black surfaces and electric cyan, purple and green accents.
 - USB ADB, wireless ADB pairing/connection, and USB Fastboot device detection.
 - Device intelligence, health monitoring, partition exploration, A/B slot inspection and command terminal.
-- ROM/recovery catalog, compatibility intelligence, comparison, update tracking and developer/community areas.
+- Device-oriented Downloads & Firmware Center with source directories for ROMs, recoveries, boot images, factory firmware and tools; includes a device-codename GitHub search shortcut.
+- Compatibility intelligence, comparison, update tracking and developer/community areas.
 - Boot image inspection, backup workflows, build verification and guarded flashing/rescue workflows.
 
 ## Current implementation status
-The Android app has a branded DroidForge Beta dashboard and module workspaces for the 20 selected capabilities. Existing USB ADB and wireless ADB connection flows are retained. Live ADB property, health and A/B slot scans plus selected-file SHA-256 hashing are implemented. USB Fastboot discovery and a read-only `getvar` handshake are retained.
+The Android app has a branded DroidForge Beta dashboard and module workspaces for the 20 selected capabilities. Existing USB ADB and wireless ADB connection flows are retained. Live ADB property, health and A/B slot scans plus selected-file SHA-256 hashing are implemented. Device scans and the command terminal now use the selected USB or wireless ADB transport, rather than requiring USB when wireless ADB is connected. USB Fastboot discovery and a read-only `getvar` handshake are retained.
 
 Some modules are currently interface/workspace foundations, not completed services:
-- No live ROM/recovery catalog backend is connected yet; catalog pages must not be treated as verified live listings.
+- The Downloads & Firmware Center opens trusted vendor/maintainer source directories and device-specific GitHub searches. It does not yet fetch release metadata, mirror APK/ZIP/IMG assets, or provide in-app download progress; users download from the linked source pages.
 - Marketplace, developer profiles, community support, update watcher and device history need service/storage integration.
 - SHA-256 file hashing is implemented for selected files; it verifies file identity only, not compatibility, authenticity or safety. Boot image parsing/repacking still needs implementation and test coverage.
 - Smart flashing, recovery sideload and rescue execution remain guarded until the corresponding transports and device-specific validation are implemented and hardware-tested.
