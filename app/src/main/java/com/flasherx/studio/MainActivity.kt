@@ -193,15 +193,24 @@ private fun FlasherXApp(context: Context) {
     item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Overview","Connect","Downloads","Flash","Sideload","Tools","Terminal","Partitions").forEach { FilterChip(selected = tab == it, onClick = { tab = it }, label = { Text(it, fontSize = 10.sp) }) } } }
     when(tab) {
      "Overview" -> {
-      item { Section("COMMAND CENTER", "Quick access to device operations") }
-      item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Metric("ADB", "USB / Wi-Fi", Modifier.weight(1f)); Metric("FASTBOOT", "USB OTG", Modifier.weight(1f)) } }
-      item { Action("Connect device", "USB debugging or wireless pairing", Icons.Default.Usb) { tab = "Connect" } }
-      item { Action("Downloads & Firmware", "ROMs, recoveries, boot images and device tools", Icons.Default.Download) { tab = "Downloads" } }
-      item { Action("Flash image", "Boot, init_boot, vendor_boot and recovery", Icons.Default.Memory) { tab = "Flash" } }
-      item { Action("ADB sideload", "Send a recovery update package", Icons.Default.SystemUpdate) { tab = "Sideload" } }
-      item { Section("ACTIVITY LOG", "Recent operation messages") }
+      item { Section("START HERE", "Follow these steps to use DroidForge safely") }
+      item { CardBox {
+       Text("YOUR DEVICE WORKFLOW", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+       Text("1  CONNECT  •  Link your phone by USB ADB, wireless ADB, or USB Fastboot.", color = Color(0xFFE9EDF2), fontSize = 12.sp)
+       Text("2  IDENTIFY  •  Read the exact model, codename, Android version and active slot.", color = Muted, fontSize = 12.sp)
+       Text("3  FIND FILES  •  Open trusted ROM, recovery or firmware sources for that device.", color = Muted, fontSize = 12.sp)
+       Text("4  CHECK FIRST  •  Verify the source, device match and SHA-256 before any install.", color = Muted, fontSize = 12.sp)
+       Text("DroidForge currently provides device scans, source links and review screens. Flashing and recovery transfer are not enabled in this beta.", color = Color(0xFFFFC46B), fontSize = 11.sp)
+      } }
+      item { Section("CONNECTION TYPES", "Choose the connection that matches your phone's screen") }
+      item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Metric("ADB", "Android running • USB / Wi-Fi", Modifier.weight(1f)); Metric("FASTBOOT", "Bootloader screen • USB OTG", Modifier.weight(1f)) } }
+      item { Action("Connect device", "Step 1 • Choose USB, wireless ADB or bootloader Fastboot", Icons.Default.Usb) { tab = "Connect" } }
+      item { Action("Downloads & Firmware", "Step 2 • Open official and maintainer download sources", Icons.Default.Download) { tab = "Downloads" } }
+      item { Action("Flash image", "Review image and target details • flashing is not enabled yet", Icons.Default.Memory) { tab = "Flash" } }
+      item { Action("ADB sideload", "Review a recovery ZIP • package transfer is not enabled yet", Icons.Default.SystemUpdate) { tab = "Sideload" } }
+      item { Section("ACTIVITY LOG", "Plain record of scans, connections and actions performed") }
       item { LogPanel(log) }
-      item { Section("HYBRID COMMAND CENTER", "20 integrated device, firmware and community modules") }
+      item { Section("ALL TOOLS", "Tap a panel to see what it does, what it needs and its current beta status") }
       modules.forEach { (name, subtitle) ->
        item { Action(name, subtitle, Icons.Default.Settings) { tab = name } }
       }
@@ -212,7 +221,13 @@ private fun FlasherXApp(context: Context) {
       } }
      }
      "Connect" -> {
-      item { Section("DEVICE CONNECTION", "Connect to a target Android device") }
+      item { Section("DEVICE CONNECTION", "Pick one method below. The instructions explain what to do on both phones.") }
+      item { CardBox {
+       Text("WHICH CONNECTION SHOULD I USE?", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+       Text("USB ADB: use while Android is running, with USB debugging enabled.", color = Muted, fontSize = 12.sp)
+       Text("Wireless ADB: use the IP address and pairing/connect ports shown by Android Wireless debugging.", color = Muted, fontSize = 12.sp)
+       Text("USB Fastboot: use when the target phone is on its bootloader / Fastboot screen. USB debugging is not required in this mode.", color = Muted, fontSize = 12.sp)
+      } }
       item { CardBox {
        Text("USB ADB • OTG", fontWeight = FontWeight.Bold)
        Text("Step 1: On the target phone open Developer Options and enable USB debugging. Step 2: connect both devices with a data-capable OTG cable. Step 3: approve this app's USB permission and the target's RSA authorization prompt.", color = Muted, fontSize = 12.sp)
@@ -306,7 +321,12 @@ private fun FlasherXApp(context: Context) {
       } }
      }
      "Flash" -> {
-      item { Section("FLASHING STUDIO", "Fastboot workflows • device-matched images only") }
+      item { Section("FLASHING REVIEW", "Choose an image and inspect the safety requirements") }
+      item { CardBox {
+       Text("WHAT THIS SCREEN DOES", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+       Text("This beta lets you select an image and review the target partition. It does not write or flash anything to your phone.", color = Muted, fontSize = 12.sp)
+       Text("Before flashing is enabled, the app must verify the exact device codename, image type, partition layout, connection and backup.", color = Color(0xFFFFC46B), fontSize = 11.sp)
+      } }
       item { CardBox {
        Text("SELECT IMAGE", fontWeight = FontWeight.Bold); Text(fileName, color = Muted, fontSize = 12.sp)
        OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("CHOOSE IMAGE / ZIP") }
@@ -318,7 +338,11 @@ private fun FlasherXApp(context: Context) {
       item { Text("Safety status: flashing execution is intentionally disabled in this initial build until Fastboot transport and device-specific partition validation are implemented and hardware-tested.", color = Muted, fontSize = 11.sp) }
      }
      "Sideload" -> {
-      item { Section("ADB SIDELOAD", "Recovery package transfer") }
+      item { Section("RECOVERY PACKAGE REVIEW", "Understand the ZIP and prepare a compatible recovery") }
+      item { CardBox {
+       Text("WHAT IS ADB SIDELOAD?", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+       Text("Sideload sends an update ZIP from this app to a compatible recovery on the connected phone. This beta only lets you select and review the ZIP; it does not transfer or install it yet.", color = Muted, fontSize = 12.sp)
+      } }
       item { CardBox {
        Text("RECOVERY UPDATE PACKAGE", fontWeight = FontWeight.Bold); Text(fileName, color = Muted, fontSize = 12.sp)
        OutlinedButton(onClick = { picker.launch(arrayOf("application/zip","application/octet-stream","*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("SELECT ZIP PACKAGE") }
@@ -331,7 +355,18 @@ private fun FlasherXApp(context: Context) {
       val description = moduleDetails[tab] ?: "DroidForge module workspace."
       item { Section(tab.uppercase(), "DROIDFORGE BETA • MODULE WORKSPACE") }
       item { CardBox {
-       Text(description, color = Color.White, fontSize = 13.sp)
+       Text("WHAT THIS TOOL DOES", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+       Text(description, color = Color(0xFFE9EDF2), fontSize = 13.sp)
+       Text("CURRENT BETA STATUS", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+       Text(when (tab) {
+        "Device Intelligence Scanner", "System Health Monitor", "Slot Manager" -> "Live scan available when an authorized ADB connection is active."
+        "Partition Explorer", "Backup Vault" -> "Partition listing may be available. Raw backup needs root access and file verification."
+        "Boot Image Studio", "Build Verification" -> "File selection and SHA-256 are available. This does not prove compatibility."
+        "Command Terminal" -> "Authorized ADB shell only. Commands can change the device; understand each command before running it."
+        "Smart Flash Engine" -> "Review-only. Flashing is disabled in this beta."
+        "Recovery Finder", "ROM Comparison", "Update Watcher", "Developer Marketplace", "Developer Profiles", "Compatibility Intelligence" -> "Catalog connection is not configured. No listing is being presented as verified."
+        else -> "Workspace preview. Some features are not implemented or connected yet."
+       }, color = Color(0xFFFFC46B), fontSize = 11.sp)
        Text("DEVICE CONTEXT", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 11.sp)
        Text(deviceName, fontWeight = FontWeight.SemiBold)
        Text(status, color = Muted, fontSize = 11.sp)
