@@ -204,6 +204,11 @@ private fun FlasherXApp(context: Context) {
       modules.forEach { (name, subtitle) ->
        item { Action(name, subtitle, Icons.Default.Settings) { tab = name } }
       }
+      item { CardBox {
+       Text("DEVELOPED & OWNED BY", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+       Text("Luhhcarrl2x", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+       Text("DroidForge Beta • Independent Android development", color = Muted, fontSize = 11.sp)
+      } }
      }
      "Connect" -> {
       item { Section("DEVICE CONNECTION", "Connect to a target Android device") }
