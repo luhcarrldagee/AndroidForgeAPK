@@ -11,12 +11,12 @@ A hybrid Android ROM and recovery command center. This project reuses the existi
 - Boot image inspection, backup workflows, build verification and guarded flashing/rescue workflows.
 
 ## Current implementation status
-The Android app has a branded DroidForge Beta dashboard and module workspaces for the 20 selected capabilities. Existing USB ADB and wireless ADB connection flows are retained. USB Fastboot discovery and a read-only `getvar` handshake are retained.
+The Android app has a branded DroidForge Beta dashboard and module workspaces for the 20 selected capabilities. Existing USB ADB and wireless ADB connection flows are retained. Live ADB property, health and A/B slot scans plus selected-file SHA-256 hashing are implemented. USB Fastboot discovery and a read-only `getvar` handshake are retained.
 
 Some modules are currently interface/workspace foundations, not completed services:
 - No live ROM/recovery catalog backend is connected yet; catalog pages must not be treated as verified live listings.
 - Marketplace, developer profiles, community support, update watcher and device history need service/storage integration.
-- Boot image parsing/repacking and SHA-256 verification need implementation and test coverage.
+- SHA-256 file hashing is implemented for selected files; it verifies file identity only, not compatibility, authenticity or safety. Boot image parsing/repacking still needs implementation and test coverage.
 - Smart flashing, recovery sideload and rescue execution remain guarded until the corresponding transports and device-specific validation are implemented and hardware-tested.
 - Partition image backup requires root and manual verification of the resulting file.
 
