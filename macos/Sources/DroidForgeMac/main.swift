@@ -85,7 +85,7 @@ final class DroidForgeApp: NSObject, NSApplicationDelegate {
         output = NSTextView()
         output.isEditable = false
         output.isRichText = false
-        output.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        output.font = NSFont(name: "Menlo", size: 12) ?? NSFont.systemFont(ofSize: 12)
         output.textColor = NSColor(calibratedRed: 0.72, green: 0.9, blue: 0.94, alpha: 1)
         output.backgroundColor = NSColor(calibratedWhite: 0.025, alpha: 1)
         let scroll = NSScrollView()
