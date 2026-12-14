@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build-macos-intel:
-    name: Build Intel macOS 10.13+ app
+    name: Build Intel macOS 10.13+ app and installers
     runs-on: macos-15-intel
     steps:
       - name: Checkout
@@ -25,18 +25,23 @@ jobs:
           xcodebuild -version
       - name: Build High Sierra-compatible app
         run: |
-          chmod +x macos/build.sh
+          chmod +x macos/build.sh macos/package-installers.sh
           macos/build.sh
           file "dist/DroidForge Beta.app/Contents/MacOS/DroidForge"
           plutil -lint "dist/DroidForge Beta.app/Contents/Info.plist"
-      - name: Package app
+      - name: Create DMG and PKG installers
+        run: macos/package-installers.sh
+      - name: Package portable app ZIP
         run: |
           cd dist
           /usr/bin/zip -r DroidForge-Beta-macOS-Intel.zip "DroidForge Beta.app"
-      - name: Upload macOS app
+      - name: Upload High Sierra installers
         uses: actions/upload-artifact@v4
         with:
-          name: DroidForge-Beta-macOS-High-Sierra-Intel
-          path: dist/DroidForge-Beta-macOS-Intel.zip
+          name: DroidForge-Beta-macOS-High-Sierra-Installers
+          path: |
+            dist/DroidForge-Beta-High-Sierra-Intel.dmg
+            dist/DroidForge-Beta-High-Sierra-Intel.pkg
+            dist/DroidForge-Beta-macOS-Intel.zip
           if-no-files-found: error
           retention-days: 30
