@@ -324,8 +324,20 @@ private fun FlasherXApp(context: Context) {
        Text(deviceName, fontWeight = FontWeight.SemiBold)
        Text(status, color = Muted, fontSize = 11.sp)
        if (tab == "Device Intelligence Scanner" || tab == "System Health Monitor" || tab == "Slot Manager") {
-        Button(onClick = { tab = "Connect" }, modifier = Modifier.fillMaxWidth()) { Text("OPEN DEVICE CONNECTION") }
-        Text("Live readings are only shown after a real authorized device query; sample values are never substituted.", color = Muted, fontSize = 11.sp)
+        Button(onClick = { scope.launch {
+         busy = true
+         moduleOutput = try {
+          when (tab) {
+           "Device Intelligence Scanner" -> runUsbShell("for p in ro.product.manufacturer ro.product.model ro.product.device ro.product.name ro.build.version.release ro.build.version.sdk ro.build.fingerprint ro.build.version.security_patch ro.bootloader ro.hardware ro.product.cpu.abi ro.boot.slot_suffix; do echo \"$p: $(getprop $p)\"; done")
+           "System Health Monitor" -> runUsbShell("echo BATTERY; dumpsys battery; echo STORAGE; df -h /data; echo MEMORY; head -n 8 /proc/meminfo; echo THERMAL; dumpsys thermalservice")
+           else -> runUsbShell("for p in ro.boot.slot_suffix ro.boot.slot ro.build.ab_update ro.boot.dynamic_partitions ro.virtual_ab.enabled; do echo \"$p: $(getprop $p)\"; done")
+          }
+         } catch (e: Exception) { "Scan failed: " + (e.message ?: "Unknown error") }
+         busy = false
+        } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "SCANNING DEVICE..." else "RUN LIVE DEVICE SCAN") }
+        Button(onClick = { tab = "Connect" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Violet)) { Text("OPEN DEVICE CONNECTION") }
+        if (moduleOutput.isNotBlank()) Text(moduleOutput, color = Color(0xFF9DE9CF), fontSize = 11.sp, lineHeight = 16.sp)
+        Text("Live values come directly from the authorized device. Unsupported or restricted properties may return blank.", color = Muted, fontSize = 11.sp)
        } else if (tab == "Command Terminal") {
         Button(onClick = { tab = "Terminal" }, modifier = Modifier.fillMaxWidth()) { Text("OPEN ADB TERMINAL") }
        } else if (tab == "Partition Explorer" || tab == "Backup Vault") {
@@ -333,7 +345,27 @@ private fun FlasherXApp(context: Context) {
        } else if (tab == "Boot Image Studio" || tab == "Build Verification" || tab == "Smart Flash Engine") {
         OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("SELECT FIRMWARE FILE") }
         Text(fileName, color = Muted, fontSize = 11.sp)
-        Text("File selection is available. Image parsing, cryptographic verification and flash execution are not represented as complete until implemented and tested.", color = Color(0xFFFFC46B), fontSize = 11.sp)
+        if (tab == "Build Verification" || tab == "Boot Image Studio") {
+         Button(onClick = { scope.launch {
+          busy = true
+          moduleOutput = try {
+           val uri = fileUri ?: throw IllegalStateException("Choose a file first.")
+           withContext(Dispatchers.IO) {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+             val digest = MessageDigest.getInstance("SHA-256")
+             val buffer = ByteArray(8192)
+             var total = 0L
+             var count = input.read(buffer)
+             while (count >= 0) { if (count > 0) { digest.update(buffer, 0, count); total += count }; count = input.read(buffer) }
+             "File: $fileName\nSize: $total bytes\nSHA-256: " + digest.digest().joinToString("") { "%02x".format(it) }
+            } ?: throw IllegalStateException("Unable to open selected file.")
+           }
+          } catch (e: Exception) { "Verification failed: " + (e.message ?: "Unknown error") }
+          busy = false
+         } }, enabled = fileUri != null && !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "CHECKING FILE..." else "CALCULATE SHA-256") }
+        }
+        if (moduleOutput.isNotBlank()) Text(moduleOutput, color = Color(0xFF9DE9CF), fontSize = 11.sp, lineHeight = 16.sp)
+        Text("SHA-256 calculation verifies file identity only; it does not establish that a ROM or image is compatible or trustworthy. Image parsing and flash execution remain separate tasks.", color = Color(0xFFFFC46B), fontSize = 11.sp)
        } else if (tab == "Recovery Finder" || tab == "ROM Comparison" || tab == "Update Watcher" || tab == "Developer Marketplace" || tab == "Developer Profiles" || tab == "Compatibility Intelligence") {
         Text("CATALOG STATUS", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 11.sp)
         Text("Catalog service not connected • no live listings are being presented as verified.", color = Color(0xFFFFC46B), fontSize = 12.sp)
