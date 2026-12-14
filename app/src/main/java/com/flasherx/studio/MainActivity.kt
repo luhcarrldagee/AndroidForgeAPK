@@ -35,6 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.security.MessageDigest
 
 private val Ink = Color(0xFF080D18)
 private val Panel = Color(0xFF111B2C)
@@ -67,6 +68,14 @@ private fun FlasherXApp(context: Context) {
  var fileName by remember { mutableStateOf("No file selected") }
  var confirmAction by remember { mutableStateOf<String?>(null) }
  fun append(message: String) { log += "$message\n" }
+ var moduleOutput by remember { mutableStateOf("") }
+ suspend fun runUsbShell(command: String): String {
+  val dev = withContext(Dispatchers.IO) { KadbUsb.devices(usbManager).firstOrNull() }
+   ?: throw IllegalStateException("No USB ADB device detected. Connect and authorize the target first.")
+  if (!usbManager.hasPermission(dev)) throw IllegalStateException("USB permission is missing. Open Connect and approve the USB permission prompt.")
+  return withContext(Dispatchers.IO) { KadbUsb.create(context, dev).use { it.shell(command).output.trim() } }
+ }
+
 
  // Automatically watch for a phone entering USB Fastboot while the Connect tab is open.
  LaunchedEffect(tab) {
