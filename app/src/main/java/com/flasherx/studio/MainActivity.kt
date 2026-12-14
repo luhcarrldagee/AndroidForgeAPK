@@ -54,7 +54,7 @@ private fun FlasherXApp(context: Context) {
  var tab by remember { mutableStateOf("Overview") }
  var status by remember { mutableStateOf("No device connected") }
  var deviceName by remember { mutableStateOf("Waiting for device") }
- var log by remember { mutableStateOf("Flasher X Studio ready.\n") }
+ var log by remember { mutableStateOf("DroidForge Beta ready.\n") }
  var busy by remember { mutableStateOf(false) }
  var terminalCommand by remember { mutableStateOf("") }
  var partitions by remember { mutableStateOf(listOf<Pair<String,String>>()) }
@@ -185,6 +185,10 @@ private fun FlasherXApp(context: Context) {
       item { Action("ADB sideload", "Send a recovery update package", Icons.Default.SystemUpdate) { tab = "Sideload" } }
       item { Section("ACTIVITY LOG", "Recent operation messages") }
       item { LogPanel(log) }
+      item { Section("HYBRID COMMAND CENTER", "20 integrated device, firmware and community modules") }
+      modules.forEach { (name, subtitle) ->
+       item { Action(name, subtitle, Icons.Default.Settings) { tab = name } }
+      }
      }
      "Connect" -> {
       item { Section("DEVICE CONNECTION", "Connect to a target Android device") }
