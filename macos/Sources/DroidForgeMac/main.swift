@@ -98,7 +98,6 @@ final class DroidForgeApp: NSObject, NSApplicationDelegate {
     private func addButton(_ title: String, to stack: NSStackView, action: Selector) {
         let button = NSButton(title: title, target: self, action: action)
         button.bezelStyle = .rounded
-        button.contentTintColor = cyan
         stack.addArrangedSubview(button)
     }
 
