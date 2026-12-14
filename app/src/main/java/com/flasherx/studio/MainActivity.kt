@@ -184,12 +184,13 @@ private fun FlasherXApp(context: Context) {
       Icon(Icons.Default.Bolt, null, tint = Cyan, modifier = Modifier.size(42.dp))
      }
     }
-    item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Overview","Connect","Flash","Sideload","Tools","Terminal","Partitions").forEach { FilterChip(selected = tab == it, onClick = { tab = it }, label = { Text(it, fontSize = 10.sp) }) } } }
+    item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Overview","Connect","Downloads","Flash","Sideload","Tools","Terminal","Partitions").forEach { FilterChip(selected = tab == it, onClick = { tab = it }, label = { Text(it, fontSize = 10.sp) }) } } }
     when(tab) {
      "Overview" -> {
       item { Section("COMMAND CENTER", "Quick access to device operations") }
       item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Metric("ADB", "USB / Wi-Fi", Modifier.weight(1f)); Metric("FASTBOOT", "USB OTG", Modifier.weight(1f)) } }
       item { Action("Connect device", "USB debugging or wireless pairing", Icons.Default.Usb) { tab = "Connect" } }
+      item { Action("Downloads & Firmware", "ROMs, recoveries, boot images and device tools", Icons.Default.Download) { tab = "Downloads" } }
       item { Action("Flash image", "Boot, init_boot, vendor_boot and recovery", Icons.Default.Memory) { tab = "Flash" } }
       item { Action("ADB sideload", "Send a recovery update package", Icons.Default.SystemUpdate) { tab = "Sideload" } }
       item { Section("ACTIVITY LOG", "Recent operation messages") }
@@ -245,6 +246,9 @@ private fun FlasherXApp(context: Context) {
        OutlinedTextField(pairCode, { pairCode = it }, label = { Text("6-digit pairing code") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
        Button(onClick = { scope.launch { busy = true; try { withContext(Dispatchers.IO) { Kadb.pair(host.trim(), pairPort.toInt(), pairCode.trim()) }; append("Pairing complete. Use the Wireless debugging connection port above to connect.") ; status = "Paired • ready to connect" } catch(e: Exception) { append("Pairing failed: ${e.message}") }; busy = false } }, enabled = !busy && host.isNotBlank() && pairPort.isNotBlank() && pairCode.length == 6, modifier = Modifier.fillMaxWidth()) { Text("PAIR DEVICE") }
       } }
+     }
+     "Downloads" -> {
+      item { DownloadCenter(context) }
      }
      "Terminal" -> {
       item { Section("ADB COMMAND TERMINAL", "Manual USB shell command console") }
