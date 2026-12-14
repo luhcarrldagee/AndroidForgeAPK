@@ -256,7 +256,7 @@ private fun FlasherXApp(context: Context) {
       item { DownloadCenter(context) }
      }
      "Terminal" -> {
-      item { Section("ADB COMMAND TERMINAL", "Manual USB shell command console") }
+      item { Section("ADB COMMAND TERMINAL", "Manual USB or wireless shell command console") }
       item { CardBox {
        OutlinedTextField(value = terminalCommand, onValueChange = { terminalCommand = it }, label = { Text("ADB shell command") }, placeholder = { Text("getprop ro.product.model") }, modifier = Modifier.fillMaxWidth())
        Button(onClick = { val cmd = terminalCommand.trim(); if (cmd.isNotBlank()) scope.launch { busy = true; try { val out = runUsbShell(cmd.removePrefix("adb shell ").trim()); append("adb shell " + cmd); append(out.ifBlank { "(No output)" }); status = "ADB command completed" } catch (e: Exception) { append("Command failed: " + e.message); status = "ADB command failed" }; busy = false } } }, enabled = !busy && terminalCommand.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(if (busy) "RUNNING..." else "EXECUTE COMMAND") }
@@ -272,9 +272,7 @@ private fun FlasherXApp(context: Context) {
        Text("Partition list", fontWeight = FontWeight.Bold)
        Text("Connect the target with USB ADB. Reading partition names is available on stock devices; creating raw image backups normally requires root access (su).", color = Muted, fontSize = 12.sp)
        Button(onClick = { scope.launch { busy = true; try {
-        val dev = withContext(Dispatchers.IO) { KadbUsb.devices(usbManager).firstOrNull() } ?: throw IllegalStateException("No USB ADB device detected.")
-        if (!usbManager.hasPermission(dev)) { val pi = PendingIntent.getBroadcast(context, 44, Intent("com.flasherx.studio.USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE); usbManager.requestPermission(dev, pi); throw IllegalStateException("Approve USB permission, then scan again.") }
-        val raw = withContext(Dispatchers.IO) { KadbUsb.create(context, dev).use { it.shell("for p in /dev/block/by-name/*; do [ -e \"\$p\" ] && echo \"$(basename \"\$p\")|$(readlink -f \"\$p\")\"; done").output } }
+        val raw = runUsbShell("for p in /dev/block/by-name/*; do [ -e \"\$p\" ] && echo \"$(basename \"\$p\")|$(readlink -f \"\$p\")\"; done")
         partitions = raw.lines().mapNotNull { line -> val parts = line.trim().split("|", limit = 2); if (parts.size == 2 && parts[0].matches(Regex("[A-Za-z0-9_.-]+")) && parts[1].startsWith("/dev/block/")) parts[0] to parts[1] else null }.distinctBy { it.first }.sortedBy { it.first }
         append("Partition scan found " + partitions.size + " entries.")
         status = "Partition scan complete"
@@ -289,11 +287,10 @@ private fun FlasherXApp(context: Context) {
        if (selectedPartition != null) {
         Text("Selected: " + selectedPartition!!.first, color = Cyan, fontWeight = FontWeight.Bold)
         Button(onClick = { val part = selectedPartition!!; scope.launch { busy = true; try {
-         val dev = withContext(Dispatchers.IO) { KadbUsb.devices(usbManager).firstOrNull() } ?: throw IllegalStateException("USB ADB device disconnected.")
          val safeName = part.first.replace(Regex("[^A-Za-z0-9_.-]"), "_")
          val path = "/sdcard/FlasherXBackups/" + safeName + ".img"
          val command = "su -c \"mkdir -p /sdcard/FlasherXBackups && dd if='" + part.second + "' of='" + path + "' bs=4M\""
-         val result = withContext(Dispatchers.IO) { KadbUsb.create(context, dev).use { it.shell(command).output.trim() } }
+         val result = runUsbShell(command)
          append("Backup requested for " + part.first + " → " + path)
          append(result.ifBlank { "No dd output. Verify root permission and check the backup file on the target device." })
          status = "Backup command finished; verify file size"
