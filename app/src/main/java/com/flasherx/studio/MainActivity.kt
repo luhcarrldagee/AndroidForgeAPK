@@ -54,6 +54,7 @@ private fun FlasherXApp(context: Context) {
  val usbManager = remember { context.getSystemService(UsbManager::class.java) }
  var tab by remember { mutableStateOf("Overview") }
  var status by remember { mutableStateOf("No device connected") }
+ var adbConnectionMode by remember { mutableStateOf("None") }
  var deviceName by remember { mutableStateOf("Waiting for device") }
  var log by remember { mutableStateOf("DroidForge Beta ready.\n") }
  var busy by remember { mutableStateOf(false) }
@@ -70,7 +71,7 @@ private fun FlasherXApp(context: Context) {
  fun append(message: String) { log += "$message\n" }
  var moduleOutput by remember { mutableStateOf("") }
  suspend fun runUsbShell(command: String): String {
-  if (status.startsWith("Connected • Wireless ADB")) {
+  if (adbConnectionMode == "Wireless") {
    if (host.isBlank()) throw IllegalStateException("Wireless ADB is marked connected, but its IP address is missing. Reconnect from the Connect tab.")
    return withContext(Dispatchers.IO) { Kadb.create(host.trim(), port.toIntOrNull() ?: 5555).use { it.shell(command).output.trim() } }
   }
@@ -215,7 +216,7 @@ private fun FlasherXApp(context: Context) {
         val device = devices.firstOrNull()
         if (device == null) { status = "No ADB USB interface found"; append("No ADB interface. Check OTG, cable and USB debugging.") }
         else if (!usbManager.hasPermission(device)) { val pi = PendingIntent.getBroadcast(context, 41, Intent(context, UsbPermissionReceiver::class.java).setAction("com.flasherx.studio.USB_PERMISSION"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE); usbManager.requestPermission(device, pi); status = "USB permission requested"; append("Approve the Android USB permission dialog, then tap Scan / Connect USB again.") }
-        else { val model = withContext(Dispatchers.IO) { KadbUsb.create(context, device).use { it.shell("getprop ro.product.model").output.trim() } }; deviceName = model.ifBlank { "Android device" }; status = "Connected • USB ADB"; append("USB ADB connected: $deviceName") }
+        else { val model = withContext(Dispatchers.IO) { KadbUsb.create(context, device).use { it.shell("getprop ro.product.model").output.trim() } }; deviceName = model.ifBlank { "Android device" }; status = "Connected • USB ADB"; adbConnectionMode = "USB"; append("USB ADB connected: $deviceName") }
        } catch(e: Exception) { status = "USB connection error"; append("USB: ${e.message}") }; busy = false } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "SCANNING…" else "SCAN / CONNECT USB") }
       } }
       item { CardBox {
@@ -243,7 +244,7 @@ private fun FlasherXApp(context: Context) {
        Text("WIRELESS ADB", fontWeight = FontWeight.Bold)
        OutlinedTextField(host, { host = it }, label = { Text("Device IP address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
        OutlinedTextField(port, { port = it }, label = { Text("Connect port (often 5555)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-       Button(onClick = { scope.launch { busy = true; try { val model = withContext(Dispatchers.IO) { Kadb.create(host.trim(), port.toInt()).use { it.shell("getprop ro.product.model").output.trim() } }; deviceName = model.ifBlank { host }; status = "Connected • Wireless ADB"; append("Connected to ${host.trim()}:${port.trim()}") } catch(e: Exception) { status = "Wireless connection failed"; append("Wireless ADB: ${e.message}") }; busy = false } }, enabled = !busy && host.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("CONNECT OVER WI-FI") }
+       Button(onClick = { scope.launch { busy = true; try { val model = withContext(Dispatchers.IO) { Kadb.create(host.trim(), port.toInt()).use { it.shell("getprop ro.product.model").output.trim() } }; deviceName = model.ifBlank { host }; status = "Connected • Wireless ADB"; adbConnectionMode = "Wireless"; append("Connected to ${host.trim()}:${port.trim()}") } catch(e: Exception) { status = "Wireless connection failed"; append("Wireless ADB: ${e.message}") }; busy = false } }, enabled = !busy && host.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("CONNECT OVER WI-FI") }
        Divider(color = Color(0xFF29364A))
        Text("ANDROID 11+ PAIRING", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
        OutlinedTextField(pairPort, { pairPort = it }, label = { Text("Pairing port") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
@@ -261,7 +262,7 @@ private fun FlasherXApp(context: Context) {
        Button(onClick = { val cmd = terminalCommand.trim(); if (cmd.isNotBlank()) scope.launch { busy = true; try { val out = runUsbShell(cmd.removePrefix("adb shell ").trim()); append("adb shell " + cmd); append(out.ifBlank { "(No output)" }); status = "ADB command completed" } catch (e: Exception) { append("Command failed: " + e.message); status = "ADB command failed" }; busy = false } } }, enabled = !busy && terminalCommand.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(if (busy) "RUNNING..." else "EXECUTE COMMAND") }
        Text("COMMAND MENU", color = Cyan, fontWeight = FontWeight.Bold)
        listOf("Model" to "getprop ro.product.model", "Android version" to "getprop ro.build.version.release", "Serial" to "getprop ro.serialno", "Storage" to "ls -la /sdcard", "Reboot" to "reboot", "Recovery" to "reboot recovery", "Bootloader" to "reboot bootloader").forEach { (label, cmd) -> OutlinedButton(onClick = { terminalCommand = cmd }, modifier = Modifier.fillMaxWidth()) { Text(label + " • " + cmd) } }
-       Text("Fastboot uses a separate bootloader USB protocol and is not yet implemented. This console currently runs USB ADB shell commands only.", color = Color(0xFFFFC46B), fontSize = 11.sp)
+       Text("Fastboot uses a separate bootloader USB protocol. ADB shell commands use the currently selected USB or wireless ADB session.", color = Color(0xFFFFC46B), fontSize = 11.sp)
       } }
       item { LogPanel(log) }
      }
