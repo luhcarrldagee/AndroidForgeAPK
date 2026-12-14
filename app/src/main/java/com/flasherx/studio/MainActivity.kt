@@ -119,11 +119,55 @@ private fun FlasherXApp(context: Context) {
    }
   }
  }
+ val modules = listOf(
+  "Device Intelligence Scanner" to "Identify model, codename, Android build and hardware",
+  "System Health Monitor" to "Inspect battery, memory, storage and thermal readings",
+  "Partition Explorer" to "Browse partition names, paths and backup readiness",
+  "Compatibility Intelligence" to "Match builds against device and firmware requirements",
+  "Boot Image Studio" to "Inspect boot, init_boot and vendor_boot images",
+  "Smart Flash Engine" to "Guided flashing workflow with preflight safety checks",
+  "Backup Vault" to "Organize partition backup and restore records",
+  "Command Terminal" to "Run authorized ADB shell commands",
+  "ROM Comparison" to "Compare Android versions, builds and maintainers",
+  "Recovery Finder" to "Browse recovery builds by device codename",
+  "Update Watcher" to "Track catalog releases and compatible updates",
+  "Developer Marketplace" to "Discover ROM and recovery maintainers",
+  "Rescue Center" to "Device-specific recovery and bootloop guidance",
+  "Slot Manager" to "Inspect active A/B slot and slot metadata",
+  "Log Analyzer" to "Review connection, shell and install logs",
+  "Driver Assistant" to "Troubleshoot USB host and device authorization",
+  "Device History" to "Review recently connected device profiles",
+  "Build Verification" to "Check package metadata and file integrity",
+  "Developer Profiles" to "View maintainer identity and published builds",
+  "Community Support" to "Find device-specific help and documentation"
+ )
+ val moduleDetails = mapOf(
+  "Device Intelligence Scanner" to "Live hardware and build inspection is available after connecting through ADB. Fastboot identity is read separately from the bootloader.",
+  "System Health Monitor" to "Battery, memory, storage and thermal readings require an authorized ADB connection. Some values are restricted by Android or the device vendor.",
+  "Partition Explorer" to "The current partition screen can enumerate by-name partitions on supported devices. Raw image backup requires root and sufficient storage.",
+  "Compatibility Intelligence" to "Compatibility must be established using exact device codename, Android base, firmware, partition layout and maintainer requirements. No unverified build is marked compatible.",
+  "Boot Image Studio" to "Choose a boot image to begin metadata inspection. Unpacking and repacking are separate operations and require format-specific validation.",
+  "Smart Flash Engine" to "Preflight and review screens are being established. Flash execution remains locked until transport and device-specific partition validation pass.",
+  "Backup Vault" to "Backup records will include device identity, partition, timestamp, image size and SHA-256. Existing backup commands require root and manual verification.",
+  "Command Terminal" to "The existing terminal runs authorized USB ADB shell commands. Fastboot commands use a separate bootloader transport.",
+  "ROM Comparison" to "Catalog comparisons will show Android base, build date, security patch, maintainer, firmware requirements and known issues.",
+  "Recovery Finder" to "Recovery entries will be indexed by exact device codename, Android base, partition type and maintainer source.",
+  "Update Watcher" to "Release monitoring requires a connected catalog service. This build does not yet claim live update notifications.",
+  "Developer Marketplace" to "Developer submissions will require source links, checksums, device targets and moderation before public listing.",
+  "Rescue Center" to "Provides guided, device-specific recovery procedures. It will not issue destructive commands automatically.",
+  "Slot Manager" to "A/B slot state can be queried on supported devices. Slot switching is a high-risk operation and remains review-gated.",
+  "Log Analyzer" to "Connection and command output is shown in the activity log. Structured recovery and install-log parsing is planned for the next integration step.",
+  "Driver Assistant" to "Android USB host devices generally use system USB host support. This assistant helps diagnose cable, OTG, permission and interface problems.",
+  "Device History" to "Saved device profiles and local history storage are planned; this screen is currently a workspace preview.",
+  "Build Verification" to "A release is not considered verified until its checksum, source, target device and maintainer metadata are checked.",
+  "Developer Profiles" to "Maintainer profiles will include verified identity status, supported devices, release history and source links.",
+  "Community Support" to "Community discussions and support links will be connected after the catalog service is configured."
+ )
  val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
   fileUri = uri; fileName = uri?.lastPathSegment ?: "No file selected"; if (uri != null) log += "Selected: $fileName\n"
  }
  MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, secondary = Violet, background = Ink, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
-  Scaffold(containerColor = Ink, topBar = { TopAppBar(title = { Column { Text("FLASHER X STUDIO", fontWeight = FontWeight.Black, letterSpacing = 1.5.sp); Text("BETA VERSION • ANDROID DEVICE COMMAND CENTER", color = Cyan, fontSize = 9.sp, letterSpacing = 1.4.sp) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) }) { padding ->
+  Scaffold(containerColor = Ink, topBar = { TopAppBar(title = { Column { Text("DROIDFORGE", fontWeight = FontWeight.Black, letterSpacing = 2.sp); Text("BETA • ANDROID ROM & RECOVERY COMMAND CENTER", color = Cyan, fontSize = 9.sp, letterSpacing = 1.4.sp) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) }) { padding ->
    LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
     item {
      Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF132D43), Color(0xFF251C45))), RoundedCornerShape(20.dp)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -259,14 +303,42 @@ private fun FlasherXApp(context: Context) {
       item { Text("Safety status: the recovery sideload transport is not yet enabled. The app will not claim a package was sent until this protocol is implemented and tested.", color = Color(0xFFFFC46B), fontSize = 11.sp) }
      }
      else -> {
-      item { Section("DEVICE TOOLS", "ADB utility commands") }
+      val description = moduleDetails[tab] ?: "DroidForge module workspace."
+      item { Section(tab.uppercase(), "DROIDFORGE BETA • MODULE WORKSPACE") }
       item { CardBox {
-       Text("Wireless ADB commands", fontWeight = FontWeight.Bold)
-       listOf("Read model" to "getprop ro.product.model","Android version" to "getprop ro.build.version.release","Read serial" to "getprop ro.serialno","Reboot system" to "reboot","Reboot recovery" to "reboot recovery","Reboot bootloader" to "reboot bootloader").forEach { (label, command) ->
-        OutlinedButton(onClick = { scope.launch { try { val output = withContext(Dispatchers.IO) { Kadb.create(host.trim(), port.toIntOrNull() ?: 5555).use { it.shell(command).output.trim() } }; append("$label → ${output.ifBlank { "Command sent" }}") } catch(e: Exception) { append("$label failed: ${e.message}") } } }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+       Text(description, color = Color.White, fontSize = 13.sp)
+       Text("DEVICE CONTEXT", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+       Text(deviceName, fontWeight = FontWeight.SemiBold)
+       Text(status, color = Muted, fontSize = 11.sp)
+       if (tab == "Device Intelligence Scanner" || tab == "System Health Monitor" || tab == "Slot Manager") {
+        Button(onClick = { tab = "Connect" }, modifier = Modifier.fillMaxWidth()) { Text("OPEN DEVICE CONNECTION") }
+        Text("Live readings are only shown after a real authorized device query; sample values are never substituted.", color = Muted, fontSize = 11.sp)
+       } else if (tab == "Command Terminal") {
+        Button(onClick = { tab = "Terminal" }, modifier = Modifier.fillMaxWidth()) { Text("OPEN ADB TERMINAL") }
+       } else if (tab == "Partition Explorer" || tab == "Backup Vault") {
+        Button(onClick = { tab = "Partitions" }, modifier = Modifier.fillMaxWidth()) { Text("OPEN PARTITION EXPLORER") }
+       } else if (tab == "Boot Image Studio" || tab == "Build Verification" || tab == "Smart Flash Engine") {
+        OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("SELECT FIRMWARE FILE") }
+        Text(fileName, color = Muted, fontSize = 11.sp)
+        Text("File selection is available. Image parsing, cryptographic verification and flash execution are not represented as complete until implemented and tested.", color = Color(0xFFFFC46B), fontSize = 11.sp)
+       } else if (tab == "Recovery Finder" || tab == "ROM Comparison" || tab == "Update Watcher" || tab == "Developer Marketplace" || tab == "Developer Profiles" || tab == "Compatibility Intelligence") {
+        Text("CATALOG STATUS", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        Text("Catalog service not connected • no live listings are being presented as verified.", color = Color(0xFFFFC46B), fontSize = 12.sp)
+       } else if (tab == "Rescue Center" || tab == "Driver Assistant" || tab == "Log Analyzer" || tab == "Community Support" || tab == "Device History") {
+        Text("GUIDANCE AND STATUS", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        Text("This workspace is ready for the next service integration. Device-specific procedures and persisted records will be added before this module is marked complete.", color = Muted, fontSize = 12.sp)
        }
-       Text("These tools use the entered wireless ADB endpoint and require an authorized connection.", color = Muted, fontSize = 11.sp)
+       OutlinedButton(onClick = { tab = "Overview" }, modifier = Modifier.fillMaxWidth()) { Text("BACK TO COMMAND CENTER") }
       } }
+      if (tab == "Tools") {
+       item { Section("ADB UTILITY COMMANDS", "Wireless ADB endpoint commands") }
+       item { CardBox {
+        Text("Wireless ADB commands", fontWeight = FontWeight.Bold)
+        listOf("Read model" to "getprop ro.product.model","Android version" to "getprop ro.build.version.release","Read serial" to "getprop ro.serialno","Reboot system" to "reboot","Reboot recovery" to "reboot recovery","Reboot bootloader" to "reboot bootloader").forEach { (label, command) ->
+         OutlinedButton(onClick = { scope.launch { try { val output = withContext(Dispatchers.IO) { Kadb.create(host.trim(), port.toIntOrNull() ?: 5555).use { it.shell(command).output.trim() } }; append("$label → ${output.ifBlank { "Command sent" }}") } catch(e: Exception) { append("$label failed: ${e.message}") } } }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+        }
+       } }
+      }
      }
     }
    }
