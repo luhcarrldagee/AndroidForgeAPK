@@ -259,7 +259,7 @@ private fun FlasherXApp(context: Context) {
       item { Section("ADB COMMAND TERMINAL", "Manual USB or wireless shell command console") }
       item { CardBox {
        OutlinedTextField(value = terminalCommand, onValueChange = { terminalCommand = it }, label = { Text("ADB shell command") }, placeholder = { Text("getprop ro.product.model") }, modifier = Modifier.fillMaxWidth())
-       Button(onClick = { val cmd = terminalCommand.trim(); if (cmd.isNotBlank()) scope.launch { busy = true; try { val out = runUsbShell(cmd.removePrefix("adb shell ").trim()); append("adb shell " + cmd); append(out.ifBlank { "(No output)" }); status = "ADB command completed" } catch (e: Exception) { append("Command failed: " + e.message); status = "ADB command failed" }; busy = false } } }, enabled = !busy && terminalCommand.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(if (busy) "RUNNING..." else "EXECUTE COMMAND") }
+       Button(onClick = { val cmd = terminalCommand.trim(); if (cmd.isNotBlank()) scope.launch { busy = true; try { val out = runUsbShell(cmd.removePrefix("adb shell ").trim()); append("adb shell " + cmd); append(out.ifBlank { "(No output)" }); status = "ADB command completed" } catch (e: Exception) { append("Command failed: " + e.message); status = "ADB command failed" }; busy = false } }, enabled = !busy && terminalCommand.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(if (busy) "RUNNING..." else "EXECUTE COMMAND") }
        Text("COMMAND MENU", color = Cyan, fontWeight = FontWeight.Bold)
        listOf("Model" to "getprop ro.product.model", "Android version" to "getprop ro.build.version.release", "Serial" to "getprop ro.serialno", "Storage" to "ls -la /sdcard", "Reboot" to "reboot", "Recovery" to "reboot recovery", "Bootloader" to "reboot bootloader").forEach { (label, cmd) -> OutlinedButton(onClick = { terminalCommand = cmd }, modifier = Modifier.fillMaxWidth()) { Text(label + " • " + cmd) } }
        Text("Fastboot uses a separate bootloader USB protocol. ADB shell commands use the currently selected USB or wireless ADB session.", color = Color(0xFFFFC46B), fontSize = 11.sp)
@@ -334,9 +334,9 @@ private fun FlasherXApp(context: Context) {
          busy = true
          moduleOutput = try {
           when (tab) {
-           "Device Intelligence Scanner" -> runUsbShell("for p in ro.product.manufacturer ro.product.model ro.product.device ro.product.name ro.build.version.release ro.build.version.sdk ro.build.fingerprint ro.build.version.security_patch ro.bootloader ro.hardware ro.product.cpu.abi ro.boot.slot_suffix; do echo \"$p: $(getprop $p)\"; done")
+           "Device Intelligence Scanner" -> runUsbShell("for p in ro.product.manufacturer ro.product.model ro.product.device ro.product.name ro.build.version.release ro.build.version.sdk ro.build.fingerprint ro.build.version.security_patch ro.bootloader ro.hardware ro.product.cpu.abi ro.boot.slot_suffix; do echo \"\$p: $(getprop \$p)\"; done")
            "System Health Monitor" -> runUsbShell("echo BATTERY; dumpsys battery; echo STORAGE; df -h /data; echo MEMORY; head -n 8 /proc/meminfo; echo THERMAL; dumpsys thermalservice")
-           else -> runUsbShell("for p in ro.boot.slot_suffix ro.boot.slot ro.build.ab_update ro.boot.dynamic_partitions ro.virtual_ab.enabled; do echo \"$p: $(getprop $p)\"; done")
+           else -> runUsbShell("for p in ro.boot.slot_suffix ro.boot.slot ro.build.ab_update ro.boot.dynamic_partitions ro.virtual_ab.enabled; do echo \"\$p: $(getprop \$p)\"; done")
           }
          } catch (e: Exception) { "Scan failed: " + (e.message ?: "Unknown error") }
          busy = false
