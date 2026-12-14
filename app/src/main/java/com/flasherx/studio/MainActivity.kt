@@ -37,11 +37,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 
-private val Ink = Color(0xFF080D18)
-private val Panel = Color(0xFF111B2C)
-private val Cyan = Color(0xFF31D7FF)
-private val Violet = Color(0xFF8B75FF)
-private val Muted = Color(0xFF9AABC2)
+private val Ink = Color(0xFF090B0F)
+private val Panel = Color(0xFF171B22)
+private val Cyan = Color(0xFF279BE8)
+private val Violet = Color(0xFF73849A)
+private val Muted = Color(0xFFA7B0BC)
+private val DividerTone = Color(0xFF303844)
 
 class MainActivity : ComponentActivity() {
  override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { FlasherXApp(this) } }
@@ -180,13 +181,13 @@ private fun FlasherXApp(context: Context) {
  val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
   fileUri = uri; fileName = uri?.lastPathSegment ?: "No file selected"; if (uri != null) log += "Selected: $fileName\n"
  }
- MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, secondary = Violet, background = Ink, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
-  Scaffold(containerColor = Ink, topBar = { TopAppBar(title = { Column { Text("DROIDFORGE", fontWeight = FontWeight.Black, letterSpacing = 2.sp); Text("BETA • ANDROID ROM & RECOVERY COMMAND CENTER", color = Cyan, fontSize = 9.sp, letterSpacing = 1.4.sp) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) }) { padding ->
+ MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, secondary = Violet, background = Ink, surface = Panel, onBackground = Color(0xFFE9EDF2), onSurface = Color(0xFFE9EDF2), outline = DividerTone)) {
+  Scaffold(containerColor = Ink, topBar = { TopAppBar(title = { Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(38.dp).background(Color(0xFF202833), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) { Text("DF", color = Cyan, fontWeight = FontWeight.Black, fontSize = 17.sp) }; Spacer(Modifier.width(10.dp)); Column { Text("DroidForge Beta", fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp); Text("ANDROID DEVICE TOOLKIT", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp) } } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) }) { padding ->
    LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
     item {
-     Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF132D43), Color(0xFF251C45))), RoundedCornerShape(20.dp)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-      Column(Modifier.weight(1f)) { Text("DEVICE STATUS", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text(deviceName, fontSize = 20.sp, fontWeight = FontWeight.Bold); Text(status, color = Muted, fontSize = 12.sp) }
-      Icon(Icons.Default.Bolt, null, tint = Cyan, modifier = Modifier.size(42.dp))
+     Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+      Column(Modifier.weight(1f)) { Text("CONNECTED DEVICE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp); Text(deviceName, fontSize = 20.sp, fontWeight = FontWeight.Bold); Text(status, color = Muted, fontSize = 12.sp) }
+      Icon(Icons.Default.Smartphone, null, tint = Cyan, modifier = Modifier.size(34.dp))
      }
     }
     item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Overview","Connect","Downloads","Flash","Sideload","Tools","Terminal","Partitions").forEach { FilterChip(selected = tab == it, onClick = { tab = it }, label = { Text(it, fontSize = 10.sp) }) } } }
@@ -205,8 +206,8 @@ private fun FlasherXApp(context: Context) {
        item { Action(name, subtitle, Icons.Default.Settings) { tab = name } }
       }
       item { CardBox {
-       Text("DEVELOPED & OWNED BY", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-       Text("Luhhcarrl2x", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+       Text("DEVELOPED & OWNED BY", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+       Text("Luhhcarrl2x", color = Cyan, fontSize = 20.sp, fontWeight = FontWeight.Bold)
        Text("DroidForge Beta • Independent Android development", color = Muted, fontSize = 11.sp)
       } }
      }
@@ -403,7 +404,7 @@ private fun FlasherXApp(context: Context) {
  }
 }
 @Composable private fun Section(title: String, subtitle: String) { Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { Text(title, color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp); Text(subtitle, color = Muted, fontSize = 12.sp) } }
-@Composable private fun CardBox(content: @Composable ColumnScope.() -> Unit) { Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
-@Composable private fun Metric(title: String, value: String, modifier: Modifier = Modifier) { Column(modifier.background(Panel, RoundedCornerShape(16.dp)).padding(14.dp)) { Text(title, color = Cyan, fontWeight = FontWeight.Bold, fontSize = 11.sp); Text(value, color = Muted, fontSize = 12.sp) } }
-@Composable private fun Action(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) { Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, tint = Cyan, modifier = Modifier.size(28.dp)); Spacer(Modifier.width(14.dp)); Column { Text(title, fontWeight = FontWeight.Bold); Text(subtitle, color = Muted, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, null, tint = Muted) } }
+@Composable private fun CardBox(content: @Composable ColumnScope.() -> Unit) { Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
+@Composable private fun Metric(title: String, value: String, modifier: Modifier = Modifier) { Column(modifier.background(Panel, RoundedCornerShape(16.dp)).padding(14.dp)) { Text(title, color = Cyan, fontWeight = FontWeight.SemiBold, fontSize = 11.sp); Text(value, color = Muted, fontSize = 12.sp) } }
+@Composable private fun Action(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) { Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 15.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, tint = Cyan, modifier = Modifier.size(25.dp)); Spacer(Modifier.width(14.dp)); Column { Text(title, fontWeight = FontWeight.Bold); Text(subtitle, color = Muted, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, null, tint = Muted) } }
 @Composable private fun LogPanel(value: String) { Text(value, Modifier.fillMaxWidth().background(Color(0xFF050911), RoundedCornerShape(12.dp)).padding(14.dp), color = Color(0xFF8EE7C5), fontSize = 11.sp, lineHeight = 17.sp) }
